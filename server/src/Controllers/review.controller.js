@@ -121,10 +121,12 @@ export const adminReplyReview = async (req,res) => {
   }
 }
 
-// GET REVIEWS (get) — optionally filtered by ?productId=, newest first
+// GET REVIEWS (get) — optionally filtered by ?productId= and/or ?clerkId=,
+// newest first. The orders page uses ?clerkId= to load the customer's own
+// reviews in one request.
 export const getReview = async (req,res)=>{
   try {
-    const { productId } = req.query;
+    const { productId, clerkId } = req.query;
     const filter = {};
     if (productId) {
       if (!mongoose.isValidObjectId(productId)) {
@@ -134,6 +136,9 @@ export const getReview = async (req,res)=>{
         })
       }
       filter.productId = productId;
+    }
+    if (clerkId) {
+      filter.clerkId = String(clerkId);
     }
     const allReviews = await Review.find(filter).sort({ createdAt: -1 });
     return res.status(200).json({

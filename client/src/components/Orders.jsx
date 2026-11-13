@@ -11,6 +11,8 @@ import {
   requestReturn,
 } from "../utils/order";
 import { downloadInvoice } from "../utils/invoice";
+import { getMyReviews } from "../utils/review";
+import Orderitemreview from "./Orderitemreview";
 import {
   Dialog,
   DialogBackdrop,
@@ -174,6 +176,11 @@ const Orders = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  // The customer's reviews, keyed by product id, so each purchased item can
+  // show "Write a review" or their existing review.
+  const [myReviews, setMyReviews] = useState({});
+  const [reviewsLoaded, setReviewsLoaded] = useState(false);
+
   // Cancellation dialog state
   const [cancelTarget, setCancelTarget] = useState(null);
   const [reason, setReason] = useState("");
@@ -204,6 +211,38 @@ const Orders = () => {
     };
     load();
   }, [isSignedIn, isLoaded, user?.id]);
+
+  // Load the customer's reviews once — the orders page shows their review (or
+  // a "Write a review" action) under every purchased item.
+  useEffect(() => {
+    if (!isSignedIn || !user?.id) {
+      setReviewsLoaded(true);
+      return;
+    }
+    let cancelled = false;
+    setReviewsLoaded(false);
+    const loadReviews = async () => {
+      try {
+        const byProduct = await getMyReviews(user.id);
+        if (!cancelled) setMyReviews(byProduct);
+      } catch {
+        if (!cancelled) setMyReviews({});
+      } finally {
+        if (!cancelled) setReviewsLoaded(true);
+      }
+    };
+    loadReviews();
+    return () => {
+      cancelled = true;
+    };
+  }, [isSignedIn, user?.id]);
+
+  const handleReviewSaved = (saved) => {
+    setMyReviews((prev) => ({
+      ...prev,
+      [String(saved.productId)]: saved,
+    }));
+  };
 
   const openCancel = (order) => {
     setCancelTarget(order);
@@ -452,6 +491,19 @@ const Orders = () => {
               // Unpaid COD cancellations have no money to return.
               const refundNotRequired =
                 order.cancellation?.refundStatus === "not_required";
+
+              // Reviews are per product, so a product that appears on more
+              // than one line (e.g. two sizes) gets one review box — on its
+              // first line.
+              const firstIndexByProduct = new Map();
+              order.items.forEach((item, index) => {
+                if (!item.product) return;
+                const key = String(item.product);
+                if (!firstIndexByProduct.has(key)) {
+                  firstIndexByProduct.set(key, index);
+                }
+              });
+
               return (
                 <div
                   key={order._id}
@@ -597,35 +649,53 @@ const Orders = () => {
                     <div className="lg:col-span-7">
                       <h3 className="sr-only">Items purchased</h3>
                       <ul role="list" className="divide-y divide-gray-200">
-                        {order.items.map((item, index) => (
-                          <li
-                            key={`${item.product}-${item.color}-${item.size}-${index}`}
-                            className="flex py-4 first:pt-0 last:pb-0"
-                          >
-                            {item.image && (
-                              <img
-                                alt={item.title}
-                                src={item.image}
-                                className="size-20 shrink-0 rounded-lg object-cover"
-                              />
-                            )}
-                            <div className="ml-4 flex flex-1 flex-col">
-                              <div className="flex justify-between">
-                                <h4 className="text-sm font-medium text-gray-900">
-                                  <Link to={`/product/${item.product}`}>
-                                    {item.title}
-                                  </Link>
-                                </h4>
-                                <p className="text-sm font-medium text-gray-900">
-                                  {formatCurrency(item.price * item.quantity)}
+                        {order.items.map((item, index) => {
+                          const productId = item.product
+                            ? String(item.product)
+                            : null;
+                          const showReview =
+                            productId &&
+                            firstIndexByProduct.get(productId) === index;
+                          return (
+                            <li
+                              key={`${item.product}-${item.color}-${item.size}-${index}`}
+                              className="flex py-4 first:pt-0 last:pb-0"
+                            >
+                              {item.image && (
+                                <img
+                                  alt={item.title}
+                                  src={item.image}
+                                  className="size-20 shrink-0 rounded-lg object-cover"
+                                />
+                              )}
+                              <div className="ml-4 flex flex-1 flex-col">
+                                <div className="flex justify-between">
+                                  <h4 className="text-sm font-medium text-gray-900">
+                                    <Link to={`/product/${item.product}`}>
+                                      {item.title}
+                                    </Link>
+                                  </h4>
+                                  <p className="text-sm font-medium text-gray-900">
+                                    {formatCurrency(item.price * item.quantity)}
+                                  </p>
+                                </div>
+                                <p className="mt-1 text-sm text-gray-500">
+                                  {item.color} · {item.size} · Qty{" "}
+                                  {item.quantity}
                                 </p>
+                                {showReview && (
+                                  <Orderitemreview
+                                    productId={productId}
+                                    user={user}
+                                    review={myReviews[productId] || null}
+                                    reviewsLoaded={reviewsLoaded}
+                                    onSaved={handleReviewSaved}
+                                  />
+                                )}
                               </div>
-                              <p className="mt-1 text-sm text-gray-500">
-                                {item.color} · {item.size} · Qty {item.quantity}
-                              </p>
-                            </div>
-                          </li>
-                        ))}
+                            </li>
+                          );
+                        })}
                       </ul>
                     </div>
 
