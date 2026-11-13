@@ -73,7 +73,7 @@ const Shoppage = () => {
         // Everything checked by default
         setActiveCategories(cats.map((category) => category._id));
         setActiveSubcategories(subs.map((subcategory) => subcategory._id));
-      } catch (err) {
+      } catch {
         toast.error("Could not load the shop. Is the server running?");
       } finally {
         setLoading(false);
@@ -309,7 +309,10 @@ const Shoppage = () => {
               ) : (
                 <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:gap-x-8">
                   {visibleProducts.map((product) => (
-                    <div key={product._id} className="group relative">
+                    <div
+                      key={product._id}
+                      className="group relative flex h-full flex-col"
+                    >
                       <Link to={`/product/${product._id}`}>
                         {product.images?.[0] && (
                           <img
@@ -321,7 +324,7 @@ const Shoppage = () => {
                       </Link>
                       <div className="mt-4 flex justify-between">
                         <div>
-                          <h3 className="text-sm text-gray-700">
+                          <h3 className="line-clamp-2 text-sm text-gray-700">
                             <Link to={`/product/${product._id}`}>
                               {product.title}
                             </Link>
@@ -347,13 +350,15 @@ const Shoppage = () => {
                           ₹{product.price}
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => handleAddToCart(product)}
-                        className="mt-3 w-full rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700"
-                      >
-                        Add to bag
-                      </button>
+                      <div className="mt-auto pt-3">
+                        <button
+                          type="button"
+                          onClick={() => handleAddToCart(product)}
+                          className="w-full rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+                        >
+                          Add to bag
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>

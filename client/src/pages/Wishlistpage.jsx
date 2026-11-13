@@ -139,7 +139,7 @@ const Wishlistpage = () => {
         ) : (
           <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-8">
             {items.map((item) => (
-              <div key={item._id} className="group relative">
+              <div key={item._id} className="group relative flex h-full flex-col">
                 <Link to={`/product/${item.product._id}`}>
                   {item.product.images?.[0] && (
                     <img
@@ -149,7 +149,7 @@ const Wishlistpage = () => {
                     />
                   )}
                 </Link>
-                <h3 className="mt-4 text-sm font-medium text-gray-900">
+                <h3 className="line-clamp-2 mt-4 text-sm font-medium text-gray-900">
                   <Link to={`/product/${item.product._id}`}>
                     {item.product.title}
                   </Link>
@@ -160,7 +160,7 @@ const Wishlistpage = () => {
                 <p className="mt-1 text-sm font-medium text-gray-900">
                   ₹{item.product.price}
                 </p>
-                <div className="mt-3 flex gap-2">
+                <div className="mt-auto flex gap-2 pt-3">
                   <button
                     onClick={() => handleAddToBag(item)}
                     className="flex items-center gap-1 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
